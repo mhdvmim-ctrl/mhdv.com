@@ -1,0 +1,1671 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SAMO - Erkaklar Kiyim Do'koni</title>
+
+  <!-- Firebase SDK -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/12.14.0/firebase-app.js";
+    import { getAnalytics } from "https://www.gstatic.com/firebasejs/12.14.0/firebase-analytics.js";
+    import { getDatabase, ref, set, get, onValue, push, update, remove, serverTimestamp }
+      from "https://www.gstatic.com/firebasejs/12.14.0/firebase-database.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyCutVUSofPE4apV7i4w8W6YdhXBTLe5LfU",
+      authDomain: "samo-337ae.firebaseapp.com",
+      projectId: "samo-337ae",
+      storageBucket: "samo-337ae.firebasestorage.app",
+      messagingSenderId: "970591054902",
+      appId: "1:970591054902:web:74eb5456ad4f91bf3b3c97",
+      measurementId: "G-M473EX67EJ",
+      databaseURL: "https://samo-337ae-default-rtdb.firebaseio.com"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const analytics = getAnalytics(app);
+    const db = getDatabase(app);
+    window._db = db;
+    window._ref = ref;
+    window._set = set;
+    window._get = get;
+    window._onValue = onValue;
+    window._push = push;
+    window._update = update;
+    window._remove = remove;
+    window._serverTimestamp = serverTimestamp;
+    window._firebaseReady = true;
+    document.dispatchEvent(new Event('firebaseReady'));
+  </script>
+
+  <style>
+    :root {
+      --accent: #c9a96e;
+      --green: #3ecf8e;
+      --red: #f04040;
+      --blue: #4a9eff;
+      --text-primary: #ffffff;
+      --text-secondary: #b8b8c0;
+      --text-muted: #7a7a85;
+      --bg-primary: #0a0a0f;
+      --bg-secondary: #1a1a23;
+      --radius: 12px;
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html, body { width: 100%; overflow-x: hidden; }
+    body {
+      background: linear-gradient(135deg, #0a0a0f 0%, #1a1a23 50%);
+      color: var(--text-primary);
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    }
+
+    /* SITE BLOCK OVERLAY */
+    #site-block-overlay {
+      position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+      background: #0a0a0f; z-index: 99999;
+      display: none; align-items: center; justify-content: center; flex-direction: column;
+    }
+    #site-block-overlay.active { display: flex; }
+    #site-block-overlay h1 { color: var(--accent); font-size: 2rem; margin-bottom: 8px; }
+    #site-block-overlay p { color: var(--text-muted); margin-bottom: 30px; }
+    #site-block-overlay .block-login-box {
+      background: rgba(26,26,35,0.98); border: 1px solid rgba(201,169,110,0.2);
+      border-radius: var(--radius); padding: 28px; width: 340px;
+    }
+
+    header {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 12px 5%; background: rgba(0,0,0,0.5); backdrop-filter: blur(10px);
+      border-bottom: 1px solid rgba(201,169,110,0.1); position: sticky; top: 0; z-index: 500;
+      flex-wrap: wrap; gap: 10px;
+    }
+    #logo { font-family: Georgia, serif; font-size: 1.6rem; font-weight: 700; letter-spacing: 0.15em; color: var(--accent); cursor: pointer; }
+    .header-buttons { display: flex; gap: 8px; flex-wrap: wrap; }
+    .header-btn { padding: 6px 12px; border-radius: var(--radius); border: 1px solid rgba(201,169,110,0.2); background: rgba(255,255,255,0.06); color: var(--text-secondary); font-size: 0.75rem; cursor: pointer; transition: all 0.25s; white-space: nowrap; }
+    .header-btn:hover { background: rgba(201,169,110,0.1); color: var(--accent); }
+
+    main { padding: 16px 5%; }
+    .filter-track { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 20px; padding: 12px; background: rgba(255,255,255,0.03); border-radius: var(--radius); }
+    .filter-btn { padding: 7px 14px; border-radius: 20px; border: 1px solid rgba(201,169,110,0.3); background: transparent; color: var(--text-secondary); font-size: 0.8rem; cursor: pointer; transition: all 0.25s; white-space: nowrap; }
+    .filter-btn:hover, .filter-btn.active { background: var(--accent); color: #000; }
+
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 12px; }
+    .product-card { background: rgba(26,26,35,0.8); border-radius: var(--radius); overflow: hidden; cursor: pointer; transition: all 0.3s; border: 1px solid rgba(201,169,110,0.1); }
+    .product-card:hover { transform: translateY(-2px); border-color: var(--accent); }
+    .product-img { width: 100%; aspect-ratio: 1; background: var(--bg-secondary); display: flex; align-items: center; justify-content: center; font-size: 2rem; }
+    .product-info { padding: 10px; }
+    .product-name { font-weight: 600; font-size: 0.85rem; }
+    .product-price { color: var(--green); font-weight: 700; font-size: 0.9rem; margin-top: 4px; }
+
+    .modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.7); backdrop-filter: blur(4px); display: none; align-items: center; justify-content: center; z-index: 2000; overflow-y: auto; padding: 10px; }
+    .modal-overlay.active { display: flex; }
+    .modal-box { background: rgba(26,26,35,0.98); border-radius: var(--radius); padding: 20px; max-width: 90%; width: 90%; max-height: 95vh; overflow-y: auto; border: 1px solid rgba(201,169,110,0.2); }
+
+    .form-input, textarea, select { width: 100%; padding: 9px 12px; background: rgba(255,255,255,0.05); border: 1px solid rgba(201,169,110,0.2); border-radius: 8px; color: var(--text-primary); font-size: 0.9rem; margin-bottom: 10px; font-family: inherit; }
+    .form-input:focus, textarea:focus, select:focus { outline: none; border-color: var(--accent); }
+
+    .btn { padding: 9px 16px; border: none; border-radius: var(--radius); font-weight: 600; cursor: pointer; transition: all 0.25s; font-size: 0.85rem; }
+    .btn-primary { background: linear-gradient(135deg, var(--accent) 0%, #e8c17a 100%); color: #000; }
+    .btn-primary:hover { transform: translateY(-2px); }
+    .btn-ghost { background: rgba(255,255,255,0.06); color: var(--text-secondary); border: 1px solid rgba(201,169,110,0.2); }
+    .btn-danger { background: rgba(240,64,64,0.15); color: var(--red); border: none; }
+    .btn-green { background: rgba(62,207,142,0.15); color: var(--green); border: 1px solid rgba(62,207,142,0.3); }
+
+    .tabs { display: flex; gap: 4px; flex-wrap: wrap; margin-bottom: 16px; }
+    .tab-btn { padding: 7px 12px; border: 1px solid rgba(201,169,110,0.2); background: rgba(255,255,255,0.04); color: var(--text-secondary); font-size: 0.75rem; cursor: pointer; border-radius: 8px; transition: all 0.25s; white-space: nowrap; }
+    .tab-btn.active { background: var(--accent); color: #000; }
+
+    .instruction { padding: 12px; background: rgba(201,169,110,0.1); border-left: 3px solid var(--accent); border-radius: 4px; margin-bottom: 16px; font-size: 0.85rem; color: var(--text-secondary); line-height: 1.6; }
+
+    /* CHAT STYLES */
+    .chat-layout { display: grid; grid-template-columns: 200px 1fr; gap: 12px; min-height: 300px; }
+    .chat-sidebar { background: rgba(0,0,0,0.3); border-radius: 8px; padding: 10px; overflow-y: auto; }
+    .chat-sidebar-item { padding: 8px; background: rgba(255,255,255,0.04); margin-bottom: 6px; border-radius: 6px; cursor: pointer; font-size: 0.8rem; transition: all 0.2s; }
+    .chat-sidebar-item:hover, .chat-sidebar-item.active { background: rgba(201,169,110,0.15); border: 1px solid rgba(201,169,110,0.3); }
+    .chat-sidebar-item .unread-badge { background: var(--red); color: white; border-radius: 50%; width: 18px; height: 18px; display: inline-flex; align-items: center; justify-content: center; font-size: 0.65rem; float: right; }
+    .chat-main { display: flex; flex-direction: column; }
+    .chat-messages { background: rgba(0,0,0,0.3); border-radius: 8px; padding: 10px; flex: 1; overflow-y: auto; max-height: 280px; margin-bottom: 8px; }
+    .chat-msg { padding: 8px 10px; margin-bottom: 6px; border-radius: 8px; font-size: 0.8rem; max-width: 80%; }
+    .chat-msg.from-me { background: rgba(201,169,110,0.2); margin-left: auto; }
+    .chat-msg.from-other { background: rgba(255,255,255,0.06); }
+    .chat-msg .msg-sender { font-weight: 700; font-size: 0.7rem; color: var(--accent); margin-bottom: 3px; }
+    .chat-msg .msg-time { font-size: 0.65rem; color: var(--text-muted); margin-top: 3px; text-align: right; }
+    .chat-input-row { display: flex; gap: 8px; }
+
+    /* CHANNEL POST */
+    .channel-post { padding: 12px; background: rgba(255,255,255,0.04); border-radius: 8px; margin-bottom: 10px; border-left: 3px solid var(--accent); }
+    .channel-post .post-title { font-weight: 700; color: var(--accent); margin-bottom: 6px; }
+    .channel-post .post-body { font-size: 0.85rem; color: var(--text-secondary); }
+    .channel-post .post-meta { font-size: 0.7rem; color: var(--text-muted); margin-top: 8px; }
+
+    /* USER TABLE */
+    .user-table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
+    .user-table th { background: rgba(201,169,110,0.1); color: var(--accent); padding: 8px 10px; text-align: left; font-weight: 600; }
+    .user-table td { padding: 8px 10px; border-bottom: 1px solid rgba(255,255,255,0.04); color: var(--text-secondary); }
+    .user-table tr:hover td { background: rgba(255,255,255,0.03); cursor: pointer; }
+
+    /* ACTIVITY LOG */
+    .log-item { padding: 8px 10px; background: rgba(255,255,255,0.03); border-radius: 6px; margin-bottom: 6px; font-size: 0.8rem; border-left: 2px solid var(--accent); }
+    .log-item .log-time { color: var(--text-muted); font-size: 0.7rem; }
+    .log-item .log-admin { color: var(--accent); font-weight: 600; }
+    .log-item .log-action { color: var(--text-secondary); }
+
+    /* PROMO BANNER */
+    #promo-banner { background: linear-gradient(90deg, var(--accent), #e8c17a); color: #000; padding: 10px; text-align: center; font-weight: 600; font-size: 0.85rem; display: none; }
+
+    /* STATUS BADGE */
+    .status-online { color: var(--green); }
+    .status-offline { color: var(--red); }
+
+    .toast { position: fixed; bottom: 20px; right: 20px; background: rgba(26,26,35,0.95); color: var(--text-primary); padding: 10px 14px; border-radius: var(--radius); border: 1px solid rgba(201,169,110,0.3); font-size: 0.85rem; z-index: 9999; animation: slideIn 0.3s; }
+    @keyframes slideIn { from { transform: translateX(400px); } to { transform: translateX(0); } }
+
+    @media (max-width: 700px) {
+      header { padding: 10px 3%; }
+      #logo { font-size: 1.4rem; }
+      .grid { grid-template-columns: repeat(2, 1fr); gap: 10px; }
+      .modal-box { width: 95%; padding: 16px; }
+      .chat-layout { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- SITE BLOCK OVERLAY -->
+<div id="site-block-overlay">
+  <h1>🔒 SAMO</h1>
+  <p>Sayt vaqtincha to'xtatilgan</p>
+  <div class="block-login-box">
+    <h3 style="color: var(--accent); margin-bottom: 16px; text-align: center;">👨‍💼 Admin / Boshqaruvchi</h3>
+    <input class="form-input" id="block-user" type="text" placeholder="Login..." />
+    <input class="form-input" id="block-pass" type="password" placeholder="Parol..." onkeydown="if(event.key==='Enter')blockLogin()" />
+    <div id="block-error" style="color:var(--red);font-size:0.75rem;margin-bottom:8px;display:none;">❌ Noto'g'ri</div>
+    <button class="btn btn-primary" style="width:100%;" onclick="blockLogin()">Kirish</button>
+  </div>
+</div>
+
+<!-- PROMO BANNER -->
+<div id="promo-banner"></div>
+
+<header>
+  <div id="logo" ondblclick="openAdminLogin()">SAMO</div>
+  <div class="header-buttons">
+    <button class="header-btn" onclick="openAdminLogin()" style="color: var(--red); border-color: var(--red);">👨‍💼 Admin</button>
+    <button class="header-btn" onclick="showPage('home')">🏠 Bosh</button>
+    <button class="header-btn" onclick="showPage('contact')">☎️ Aloqa</button>
+    <button class="header-btn" onclick="showPage('chat')">💬 Chat</button>
+  </div>
+</header>
+
+<main id="main-content">
+  <section id="page-home" style="display:none;">
+    <div class="filter-track" id="filter-track"></div>
+    <div class="grid" id="product-grid"></div>
+  </section>
+
+  <section id="page-contact" style="display:none;">
+    <button class="header-btn" onclick="showPage('home')" style="margin-bottom:20px;">← Mahsulotlarga</button>
+    <div class="modal-box" style="margin:0 auto;max-width:600px;">
+      <h2 style="color:var(--accent);margin-bottom:16px;">☎️ Biz bilan bog'lanish</h2>
+      <div id="contact-info"></div>
+    </div>
+  </section>
+
+  <section id="page-chat" style="display:none;">
+    <button class="header-btn" onclick="showPage('home')" style="margin-bottom:20px;">← Mahsulotlarga</button>
+    <div class="modal-box" style="margin:0 auto;max-width:740px;padding:0;">
+      <div id="chat-start" style="padding:20px;">
+        <h2 style="color:var(--accent);margin-bottom:16px;">💬 Chat</h2>
+        <input class="form-input" id="user-name" type="text" placeholder="Ismingiz..." />
+        <input class="form-input" id="user-phone" type="text" placeholder="Telefoningiz..." />
+        <button class="btn btn-primary" style="width:100%;" onclick="startChat()">Chat Boshlash</button>
+      </div>
+      <div id="chat-box" style="display:none;padding:20px;">
+        <div class="chat-layout">
+          <div class="chat-sidebar">
+            <div style="font-weight:600;margin-bottom:10px;color:var(--accent);font-size:0.8rem;">Chatlar</div>
+            <div class="chat-sidebar-item active" id="tab-direct" onclick="selectChatTab('direct')">
+              💬 Admin bilan
+            </div>
+            <div class="chat-sidebar-item" id="tab-group" onclick="selectChatTab('group')">
+              👥 Guruh
+            </div>
+            <div class="chat-sidebar-item" id="tab-channel" onclick="selectChatTab('channel')">
+              📢 Kanal
+            </div>
+          </div>
+          <div class="chat-main">
+            <div id="chat-messages" class="chat-messages"></div>
+            <div id="chat-input-area" class="chat-input-row">
+              <input class="form-input" id="chat-msg" type="text" placeholder="Xabar..." style="flex:1;margin-bottom:0;" onkeydown="if(event.key==='Enter')sendUserMsg()" />
+              <button class="btn btn-primary" onclick="sendUserMsg()">📤</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- ADMIN LOGIN -->
+<div class="modal-overlay" id="admin-login-modal">
+  <div class="modal-box" style="max-width:380px;">
+    <h2 style="text-align:center;color:var(--accent);margin-bottom:16px;">👨‍💼 Admin Kirish</h2>
+    <input class="form-input" id="admin-user" type="text" placeholder="Login..." />
+    <input class="form-input" id="admin-pass" type="password" placeholder="Parol..." onkeydown="if(event.key==='Enter')checkAdminLogin()" />
+    <div id="admin-error" style="color:var(--red);font-size:0.75rem;margin-bottom:8px;display:none;">❌ Login noto'g'ri</div>
+    <button class="btn btn-primary" style="width:100%;margin-bottom:8px;" onclick="checkAdminLogin()">Kirish</button>
+    <button class="btn btn-ghost" style="width:100%;" onclick="closeModal('admin-login-modal')">Bekor</button>
+  </div>
+</div>
+
+<!-- ADMIN PANEL -->
+<div class="modal-overlay" id="admin-panel-modal">
+  <div class="modal-box" style="max-width:980px;">
+    <div style="display:flex;justify-content:space-between;margin-bottom:16px;align-items:center;">
+      <h2 style="color:var(--accent);">👨‍💼 Admin Panel — <span id="admin-name-display" style="font-size:0.9rem;color:var(--text-secondary);"></span></h2>
+      <div style="display:flex;gap:8px;">
+        <button class="btn btn-ghost" onclick="openManagerPanel()" style="font-size:0.75rem;">⚙️ Boshqaruvchi</button>
+        <button onclick="closeModal('admin-panel-modal')" style="background:none;border:none;color:var(--text-secondary);font-size:1.3rem;cursor:pointer;">✕</button>
+      </div>
+    </div>
+    <div class="tabs">
+      <button class="tab-btn active" onclick="adminSwitchTab('admin-products')">📦 Mahsulotlar</button>
+      <button class="tab-btn" onclick="adminSwitchTab('admin-add')">➕ Qo'shish</button>
+      <button class="tab-btn" onclick="adminSwitchTab('admin-chat')">💬 Chat</button>
+      <button class="tab-btn" onclick="adminSwitchTab('admin-admins')">👥 Adminlar</button>
+      <button class="tab-btn" onclick="adminSwitchTab('admin-design')">🎨 Dizayn</button>
+    </div>
+
+    <div id="admin-products">
+      <div class="instruction">📌 Mahsulotlar ro'yxati. O'chirish uchun ❌ bosing.</div>
+      <div id="products-list"></div>
+    </div>
+
+    <div id="admin-add" style="display:none;">
+      <div class="instruction">📌 Yangi mahsulot qo'shish.</div>
+      <input class="form-input" id="add-name" type="text" placeholder="Mahsulot nomi..." />
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+        <input class="form-input" id="add-price" type="number" placeholder="Narxi (so'm)..." />
+        <input class="form-input" id="add-emoji" type="text" placeholder="Emoji (masalan: 👕)" />
+      </div>
+      <textarea class="form-input" id="add-desc" placeholder="Mahsulot haqida..." style="min-height:60px;"></textarea>
+      <select class="form-input" id="add-category"></select>
+      <button class="btn btn-primary" style="width:100%;" onclick="addProduct()">➕ Mahsulot Qo'shish</button>
+    </div>
+
+    <!-- ADMIN CHAT -->
+    <div id="admin-chat" style="display:none;">
+      <div class="instruction">📌 Foydalanuvchilar bilan chat, guruh, kanalga post yozish.</div>
+      <div class="tabs" style="margin-bottom:12px;">
+        <button class="tab-btn active" id="achat-tab-direct" onclick="adminChatTab('direct')">💬 Shaxsiy</button>
+        <button class="tab-btn" id="achat-tab-group" onclick="adminChatTab('group')">👥 Guruh</button>
+        <button class="tab-btn" id="achat-tab-channel" onclick="adminChatTab('channel')">📢 Kanal</button>
+      </div>
+
+      <!-- Admin direct chat -->
+      <div id="achat-direct">
+        <div class="chat-layout">
+          <div class="chat-sidebar" id="admin-users-list">
+            <small style="color:var(--text-muted);">Foydalanuvchilar yo'q</small>
+          </div>
+          <div class="chat-main">
+            <div id="admin-messages" class="chat-messages"><div style="color:var(--text-muted);padding:10px;text-align:center;">Foydalanuvchi tanlang</div></div>
+            <div class="chat-input-row">
+              <input class="form-input" id="admin-msg" type="text" placeholder="Xabar..." style="flex:1;margin-bottom:0;" onkeydown="if(event.key==='Enter')sendAdminMsg()" />
+              <button class="btn btn-primary" onclick="sendAdminMsg()">📤</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Admin group chat -->
+      <div id="achat-group" style="display:none;">
+        <div class="chat-main">
+          <div id="admin-group-messages" class="chat-messages"></div>
+          <div class="chat-input-row">
+            <input class="form-input" id="admin-group-msg" type="text" placeholder="Guruhga xabar..." style="flex:1;margin-bottom:0;" onkeydown="if(event.key==='Enter')sendAdminGroup()" />
+            <button class="btn btn-primary" onclick="sendAdminGroup()">📤</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Admin channel post -->
+      <div id="achat-channel" style="display:none;">
+        <div class="instruction">📌 Kanalga post yozing — barcha foydalanuvchilar ko'radi.</div>
+        <input class="form-input" id="channel-title" type="text" placeholder="Post sarlavhasi..." />
+        <textarea class="form-input" id="channel-body" placeholder="Post matni..." style="min-height:80px;"></textarea>
+        <button class="btn btn-primary" style="width:100%;" onclick="sendChannelPost()">📢 Kanalga Joylashtirish</button>
+        <div style="margin-top:16px;">
+          <h4 style="color:var(--accent);margin-bottom:10px;font-size:0.85rem;">Oxirgi postlar:</h4>
+          <div id="channel-posts-admin"></div>
+        </div>
+      </div>
+    </div>
+
+    <div id="admin-admins" style="display:none;">
+      <div class="instruction">📌 Admin qo'shish — boshqaruvchi tomonidan amalga oshiriladi.</div>
+      <div id="admins-list" style="display:grid;gap:8px;margin-bottom:16px;"></div>
+      <p style="color:var(--text-muted);font-size:0.82rem;">Yangi admin faqat boshqaruvchi orqali qo'shiladi.</p>
+    </div>
+
+    <div id="admin-design" style="display:none;">
+      <div class="instruction">📌 Sayt rangini o'zgartiring.</div>
+      <label style="font-size:0.8rem;color:var(--text-secondary);">Aksent rang:</label>
+      <input type="color" id="design-accent" value="#c9a96e" style="width:100%;height:40px;border:none;border-radius:8px;cursor:pointer;margin-bottom:10px;" />
+      <label style="font-size:0.8rem;color:var(--text-secondary);">Fon rang:</label>
+      <input type="color" id="design-bg" value="#0a0a0f" style="width:100%;height:40px;border:none;border-radius:8px;cursor:pointer;margin-bottom:10px;" />
+      <button class="btn btn-primary" style="width:100%;margin-top:8px;" onclick="saveDesign()">💾 Dizayn Saqlash</button>
+    </div>
+  </div>
+</div>
+
+<!-- MANAGER LOGIN -->
+<div class="modal-overlay" id="manager-login-modal">
+  <div class="modal-box" style="max-width:380px;">
+    <h2 style="text-align:center;color:var(--green);margin-bottom:16px;">⚙️ Boshqaruvchi Kirish</h2>
+    <input class="form-input" id="mgr-user" type="text" placeholder="Login..." />
+    <input class="form-input" id="mgr-pass" type="password" placeholder="Parol..." onkeydown="if(event.key==='Enter')checkManagerLogin()" />
+    <div id="mgr-error" style="color:var(--red);font-size:0.75rem;margin-bottom:8px;display:none;">❌ Noto'g'ri</div>
+    <button class="btn btn-primary" style="width:100%;margin-bottom:8px;" onclick="checkManagerLogin()">Kirish</button>
+    <button class="btn btn-ghost" style="width:100%;" onclick="closeModal('manager-login-modal')">Bekor</button>
+  </div>
+</div>
+
+<!-- MANAGER PANEL -->
+<div class="modal-overlay" id="manager-panel-modal">
+  <div class="modal-box" style="max-width:980px;">
+    <div style="display:flex;justify-content:space-between;margin-bottom:16px;">
+      <h2 style="color:var(--green);">⚙️ Boshqaruvchi Panel</h2>
+      <button onclick="closeModal('manager-panel-modal')" style="background:none;border:none;color:var(--text-secondary);font-size:1.3rem;cursor:pointer;">✕</button>
+    </div>
+    <div class="tabs">
+      <button class="tab-btn active" onclick="mgrTab('mgr-overview')">📊 Umumiy</button>
+      <button class="tab-btn" onclick="mgrTab('mgr-users')">👤 Foydalanuvchilar</button>
+      <button class="tab-btn" onclick="mgrTab('mgr-admins-mgr')">👥 Adminlar</button>
+      <button class="tab-btn" onclick="mgrTab('mgr-logs')">📋 Faoliyat</button>
+      <button class="tab-btn" onclick="mgrTab('mgr-chat')">💬 Chat</button>
+      <button class="tab-btn" onclick="mgrTab('mgr-filters')">🏷️ Filterlar</button>
+      <button class="tab-btn" onclick="mgrTab('mgr-site')">🌐 Sayt</button>
+      <button class="tab-btn" onclick="mgrTab('mgr-promo')">📣 Reklama</button>
+      <button class="tab-btn" onclick="mgrTab('mgr-block')">🔒 Bloklash</button>
+      <button class="tab-btn" onclick="mgrTab('mgr-backup')">💾 Backup</button>
+    </div>
+
+    <!-- Overview -->
+    <div id="mgr-overview">
+      <div class="instruction">📌 Sayt umumiy holati</div>
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;">
+        <div style="background:rgba(62,207,142,0.1);padding:14px;border-radius:8px;text-align:center;">
+          <div style="font-size:1.8rem;font-weight:700;color:var(--green);" id="stat-products">0</div>
+          <div style="font-size:0.8rem;color:var(--text-muted);">Mahsulotlar</div>
+        </div>
+        <div style="background:rgba(201,169,110,0.1);padding:14px;border-radius:8px;text-align:center;">
+          <div style="font-size:1.8rem;font-weight:700;color:var(--accent);" id="stat-users">0</div>
+          <div style="font-size:0.8rem;color:var(--text-muted);">Foydalanuvchilar</div>
+        </div>
+        <div style="background:rgba(240,64,64,0.1);padding:14px;border-radius:8px;text-align:center;">
+          <div style="font-size:1.8rem;font-weight:700;color:var(--red);" id="stat-admins">0</div>
+          <div style="font-size:0.8rem;color:var(--text-muted);">Adminlar</div>
+        </div>
+      </div>
+      <div style="margin-top:12px;padding:12px;background:rgba(255,255,255,0.03);border-radius:8px;">
+        <div style="font-size:0.82rem;color:var(--text-secondary);">Sayt holati: <span id="overview-status" class="status-online">🟢 Online</span></div>
+      </div>
+    </div>
+
+    <!-- Users -->
+    <div id="mgr-users" style="display:none;">
+      <div class="instruction">📌 Saytga kirgan foydalanuvchilar — qurilma, vaqt, kirish soni. Ustiga bosib batafsil ko'ring.</div>
+      <div style="overflow-x:auto;">
+        <table class="user-table">
+          <thead>
+            <tr>
+              <th>Ism</th>
+              <th>Telefon</th>
+              <th>Qurilma</th>
+              <th>Kirish soni</th>
+              <th>Oxirgi kirish</th>
+            </tr>
+          </thead>
+          <tbody id="users-tbody"></tbody>
+        </table>
+      </div>
+      <!-- User detail modal inline -->
+      <div id="user-detail-box" style="display:none;margin-top:16px;padding:16px;background:rgba(0,0,0,0.3);border-radius:8px;">
+        <h4 style="color:var(--accent);margin-bottom:10px;" id="user-detail-name"></h4>
+        <div id="user-detail-content"></div>
+        <button class="btn btn-ghost" style="margin-top:10px;font-size:0.75rem;" onclick="document.getElementById('user-detail-box').style.display='none'">Yopish</button>
+      </div>
+    </div>
+
+    <!-- Admins Manager -->
+    <div id="mgr-admins-mgr" style="display:none;">
+      <div class="instruction">📌 Admin qo'shish, o'chirish, parol o'zgartirish. Har bir adminga nom bering.</div>
+      <div id="mgr-admins-list" style="display:grid;gap:8px;margin-bottom:20px;"></div>
+      <h3 style="color:var(--accent);margin-bottom:12px;font-size:0.95rem;">Yangi Admin Qo'shish</h3>
+      <input class="form-input" id="mgr-new-admin-name" type="text" placeholder="Admin nomi (masalan: Bekzod)..." />
+      <input class="form-input" id="mgr-new-admin-user" type="text" placeholder="Login..." />
+      <input class="form-input" id="mgr-new-admin-pass" type="password" placeholder="Parol..." />
+      <button class="btn btn-primary" style="width:100%;" onclick="mgrAddAdmin()">➕ Admin Qo'shish</button>
+    </div>
+
+    <!-- Logs -->
+    <div id="mgr-logs" style="display:none;">
+      <div class="instruction">📌 Adminlar nima qildi — kimdir mahsulot qo'shsa, o'chirsa — barchasi bu yerda ko'rinadi.</div>
+      <div style="display:flex;justify-content:flex-end;margin-bottom:10px;">
+        <button class="btn btn-danger" style="font-size:0.75rem;padding:6px 10px;" onclick="clearLogs()">🗑️ Tozalash</button>
+      </div>
+      <div id="activity-logs"></div>
+    </div>
+
+    <!-- Manager Chat -->
+    <div id="mgr-chat" style="display:none;">
+      <div class="instruction">📌 Boshqaruvchi ham chat, guruh, kanal boshqaradi.</div>
+      <div class="tabs" style="margin-bottom:12px;">
+        <button class="tab-btn active" id="mchat-tab-direct" onclick="mgrChatTab('direct')">💬 Shaxsiy</button>
+        <button class="tab-btn" id="mchat-tab-group" onclick="mgrChatTab('group')">👥 Guruh</button>
+        <button class="tab-btn" id="mchat-tab-channel" onclick="mgrChatTab('channel')">📢 Kanal</button>
+      </div>
+      <div id="mchat-direct">
+        <div class="chat-layout">
+          <div class="chat-sidebar" id="mgr-users-list-chat">
+            <small style="color:var(--text-muted);">Foydalanuvchilar yo'q</small>
+          </div>
+          <div class="chat-main">
+            <div id="mgr-messages" class="chat-messages"><div style="color:var(--text-muted);padding:10px;text-align:center;">Foydalanuvchi tanlang</div></div>
+            <div class="chat-input-row">
+              <input class="form-input" id="mgr-msg" type="text" placeholder="Xabar..." style="flex:1;margin-bottom:0;" onkeydown="if(event.key==='Enter')sendMgrMsg()" />
+              <button class="btn btn-primary" onclick="sendMgrMsg()">📤</button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div id="mchat-group" style="display:none;">
+        <div class="chat-main">
+          <div id="mgr-group-messages" class="chat-messages"></div>
+          <div class="chat-input-row">
+            <input class="form-input" id="mgr-group-msg" type="text" placeholder="Guruhga xabar..." style="flex:1;margin-bottom:0;" onkeydown="if(event.key==='Enter')sendMgrGroup()" />
+            <button class="btn btn-primary" onclick="sendMgrGroup()">📤</button>
+          </div>
+        </div>
+      </div>
+      <div id="mchat-channel" style="display:none;">
+        <div class="instruction">📌 Kanalga post yozing.</div>
+        <input class="form-input" id="mgr-channel-title" type="text" placeholder="Post sarlavhasi..." />
+        <textarea class="form-input" id="mgr-channel-body" placeholder="Post matni..." style="min-height:80px;"></textarea>
+        <button class="btn btn-primary" style="width:100%;" onclick="sendMgrChannelPost()">📢 Kanalga Joylashtirish</button>
+        <div style="margin-top:16px;"><div id="channel-posts-mgr"></div></div>
+      </div>
+    </div>
+
+    <!-- Filters -->
+    <div id="mgr-filters" style="display:none;">
+      <div class="instruction">📌 Mahsulot kategoriyalarini boshqaring.</div>
+      <div id="mgr-filters-list" style="display:grid;gap:8px;margin-bottom:16px;"></div>
+      <input class="form-input" id="new-filter" type="text" placeholder="Yangi filter nomi..." />
+      <button class="btn btn-primary" style="width:100%;" onclick="addFilter()">➕ Filter Qo'shish</button>
+    </div>
+
+    <!-- Site Info -->
+    <div id="mgr-site" style="display:none;">
+      <div class="instruction">📌 Sayt ma'lumotlarini tahrirlang.</div>
+      <input class="form-input" id="mgr-phone" type="text" placeholder="Telefon..." />
+      <input class="form-input" id="mgr-telegram" type="text" placeholder="Telegram URL..." />
+      <input class="form-input" id="mgr-instagram" type="text" placeholder="Instagram URL..." />
+      <textarea class="form-input" id="mgr-about" placeholder="Do'kon haqida..." style="min-height:60px;"></textarea>
+      <button class="btn btn-primary" style="width:100%;" onclick="saveMgrSite()">💾 Saqlash</button>
+    </div>
+
+    <!-- Promo -->
+    <div id="mgr-promo" style="display:none;">
+      <div class="instruction">📌 Reklama banneri — bu yerda yozsangiz sayt tepasida chiqadi. Har bir foydalanuvchi saytga kirganda ko'radi.</div>
+      <input class="form-input" id="promo-text-input" type="text" placeholder="Reklama matni... (bo'sh = yoqilmagan)" />
+      <div style="display:flex;gap:10px;">
+        <button class="btn btn-primary" style="flex:1;" onclick="savePromo()">💾 Saqlash va Yoqish</button>
+        <button class="btn btn-danger" onclick="clearPromo()">❌ O'chirish</button>
+      </div>
+      <div style="margin-top:16px;padding:10px;background:rgba(201,169,110,0.1);border-radius:8px;font-size:0.82rem;color:var(--text-secondary);">
+        <strong>Qanday ishlaydi:</strong><br>
+        Reklama yoqilganda — sayt tepasida sariq banner chiqadi. Har qanday qurilmadan kirgan foydalanuvchilar ko'radi.
+      </div>
+    </div>
+
+    <!-- Block -->
+    <div id="mgr-block" style="display:none;">
+      <div class="instruction">📌 Saytni bloklash — foydalanuvchilar kirganida faqat admin/boshqaruvchi login oynasi chiqadi.</div>
+      <div style="padding:16px;background:rgba(240,64,64,0.08);border-radius:8px;border:1px solid rgba(240,64,64,0.2);margin-bottom:16px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <div>
+            <div style="font-weight:600;color:var(--text-primary);">Sayt holati</div>
+            <div id="block-status-text" style="font-size:0.82rem;color:var(--text-muted);margin-top:4px;">🟢 Online</div>
+          </div>
+          <div style="display:flex;gap:8px;">
+            <button class="btn btn-primary" onclick="unblockSite()">🔓 Ochish</button>
+            <button class="btn btn-danger" onclick="blockSite()">🔒 Bloklash</button>
+          </div>
+        </div>
+      </div>
+      <div style="font-size:0.82rem;color:var(--text-muted);">
+        Bloklanganda foydalanuvchilar saytga kira olmaydi. Faqat admin yoki boshqaruvchi login orqali kirishi mumkin.
+      </div>
+    </div>
+
+    <!-- Backup -->
+    <div id="mgr-backup" style="display:none;">
+      <div class="instruction">📌 Ma'lumotlarni yuklab oling.</div>
+      <button class="btn btn-primary" style="width:100%;" onclick="createBackup()">💾 Backup Yaratish</button>
+    </div>
+
+  </div>
+</div>
+
+<!-- USER DETAIL MODAL -->
+<div class="modal-overlay" id="user-detail-modal">
+  <div class="modal-box" style="max-width:500px;">
+    <div style="display:flex;justify-content:space-between;margin-bottom:16px;">
+      <h3 style="color:var(--accent);" id="ud-name">Foydalanuvchi</h3>
+      <button onclick="closeModal('user-detail-modal')" style="background:none;border:none;color:var(--text-secondary);font-size:1.2rem;cursor:pointer;">✕</button>
+    </div>
+    <div id="ud-content"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast" style="display:none;"></div>
+
+<script>
+// =====================================================
+// CONFIG
+// =====================================================
+const DEFAULT_CONFIG = {
+  storeName: 'SAMO',
+  phone: '+998 90 123 45 67',
+  telegram: 'https://t.me/samo',
+  instagram: 'https://instagram.com/samo',
+  about: "SAMO erkaklar kiyimi do'koni",
+  promo: '',
+  managerUser: 'mhdv',
+  managerPass: 'mhdvmim',
+  admins: [{ user: 'admin', pass: '1234', name: 'Bosh Admin' }],
+  filters: ['👔 Tepa', '👖 Pastki', '👟 Oyoq', '🧢 Bosh'],
+  designAccent: '#c9a96e',
+  designBg: '#0a0a0f',
+  siteBlocked: false
+};
+
+const DEFAULT_PRODUCTS = [
+  { id: 1, name: "Ko'ylagi", price: 150000, desc: 'Sifatli ko\'ylak', emoji: '👕', category: '👔 Tepa', stock: true },
+  { id: 2, name: 'Jins', price: 200000, desc: 'Eng yaxshi jins', emoji: '👖', category: '👖 Pastki', stock: true }
+];
+
+// =====================================================
+// STATE
+// =====================================================
+let CONFIG = JSON.parse(JSON.stringify(DEFAULT_CONFIG));
+let PRODUCTS = JSON.parse(JSON.stringify(DEFAULT_PRODUCTS));
+let currentFilter = 'all';
+let currentAdminUser = null; // { user, name }
+let currentManagerUser = false;
+let currentChatUser = null; // { id, name, phone }
+let currentAdminChatTarget = null;
+let currentMgrChatTarget = null;
+let currentChatTab = 'direct';
+let currentAdminChatTab = 'direct';
+let currentMgrChatTab = 'direct';
+let nextProductId = 3;
+let db = null;
+
+// =====================================================
+// FIREBASE INIT
+// =====================================================
+document.addEventListener('firebaseReady', () => {
+  db = window._db;
+  init();
+});
+
+// Fallback if Firebase not configured
+setTimeout(() => {
+  if (!db) {
+    console.warn('Firebase not configured, using localStorage fallback');
+    loadFromLocal();
+    renderAll();
+  }
+}, 3000);
+
+async function init() {
+  await loadFromFirebase();
+  renderAll();
+  setupListeners();
+  trackVisitor();
+  checkSiteBlock();
+  checkPromo();
+}
+
+// =====================================================
+// FIREBASE HELPERS
+// =====================================================
+function fbRef(path) { return window._ref(db, path); }
+async function fbGet(path) {
+  const snap = await window._get(fbRef(path));
+  return snap.exists() ? snap.val() : null;
+}
+async function fbSet(path, val) { await window._set(fbRef(path), val); }
+async function fbUpdate(path, val) { await window._update(fbRef(path), val); }
+async function fbPush(path, val) { return await window._push(fbRef(path), val); }
+async function fbRemove(path) { await window._remove(fbRef(path)); }
+function fbListen(path, cb) { window._onValue(fbRef(path), snap => cb(snap.exists() ? snap.val() : null)); }
+
+// =====================================================
+// LOAD / SAVE
+// =====================================================
+async function loadFromFirebase() {
+  try {
+    const config = await fbGet('config');
+    if (config) CONFIG = { ...DEFAULT_CONFIG, ...config };
+    const products = await fbGet('products');
+    if (products) {
+      PRODUCTS = Array.isArray(products) ? products : Object.values(products);
+      nextProductId = PRODUCTS.reduce((m, p) => Math.max(m, p.id + 1), 1);
+    }
+  } catch(e) { loadFromLocal(); }
+}
+
+function loadFromLocal() {
+  try {
+    const c = localStorage.getItem('samo_config');
+    if (c) CONFIG = { ...DEFAULT_CONFIG, ...JSON.parse(c) };
+    const p = localStorage.getItem('samo_products');
+    if (p) PRODUCTS = JSON.parse(p);
+  } catch(e) {}
+}
+
+async function saveConfig() {
+  if (db) {
+    await fbSet('config', CONFIG);
+  } else {
+    localStorage.setItem('samo_config', JSON.stringify(CONFIG));
+  }
+}
+
+async function saveProducts() {
+  if (db) {
+    await fbSet('products', PRODUCTS);
+  } else {
+    localStorage.setItem('samo_products', JSON.stringify(PRODUCTS));
+  }
+}
+
+// =====================================================
+// REALTIME LISTENERS
+// =====================================================
+function setupListeners() {
+  if (!db) return;
+  fbListen('config', val => {
+    if (val) { CONFIG = { ...DEFAULT_CONFIG, ...val }; checkSiteBlock(); checkPromo(); renderAll(); }
+  });
+  fbListen('products', val => {
+    if (val) { PRODUCTS = Array.isArray(val) ? val : Object.values(val); renderProducts(); renderFilters(); }
+  });
+  // Chat listeners set up when user enters chat
+}
+
+// =====================================================
+// RENDER ALL
+// =====================================================
+function renderAll() {
+  renderProducts();
+  renderFilters();
+  loadSelectCategories();
+  loadContactPage();
+  applyDesign();
+}
+
+// =====================================================
+// VISITOR TRACKING
+// =====================================================
+function trackVisitor() {
+  if (!db) return;
+  const ua = navigator.userAgent;
+  let device = 'Noma\'lum';
+  if (/iPhone|iPad|iPod/.test(ua)) device = '📱 iOS';
+  else if (/Android/.test(ua)) device = '📱 Android';
+  else if (/Windows/.test(ua)) device = '💻 Windows';
+  else if (/Mac/.test(ua)) device = '🍎 Mac';
+  else if (/Linux/.test(ua)) device = '🐧 Linux';
+
+  const visitorId = localStorage.getItem('samo_visitor_id') || ('v_' + Date.now() + '_' + Math.random().toString(36).slice(2,7));
+  localStorage.setItem('samo_visitor_id', visitorId);
+
+  const visitData = { device, time: Date.now(), ua: ua.slice(0, 80) };
+
+  fbGet('visitors/' + visitorId).then(existing => {
+    if (existing) {
+      const visits = existing.visits || [];
+      visits.push(visitData);
+      fbUpdate('visitors/' + visitorId, {
+        visits,
+        lastSeen: Date.now(),
+        device,
+        visitCount: visits.length
+      });
+    } else {
+      fbSet('visitors/' + visitorId, {
+        id: visitorId,
+        device,
+        firstSeen: Date.now(),
+        lastSeen: Date.now(),
+        visits: [visitData],
+        visitCount: 1
+      });
+    }
+  });
+}
+
+// =====================================================
+// SITE BLOCK
+// =====================================================
+function checkSiteBlock() {
+  const overlay = document.getElementById('site-block-overlay');
+  if (CONFIG.siteBlocked && !currentAdminUser && !currentManagerUser) {
+    overlay.classList.add('active');
+  } else {
+    overlay.classList.remove('active');
+  }
+  const statusEl = document.getElementById('block-status-text');
+  const overviewEl = document.getElementById('overview-status');
+  if (statusEl) statusEl.textContent = CONFIG.siteBlocked ? '🔴 Bloklangan' : '🟢 Online';
+  if (overviewEl) overviewEl.textContent = CONFIG.siteBlocked ? '🔴 Bloklangan' : '🟢 Online';
+}
+
+function blockSite() {
+  if (!confirm("Saytni bloklaysizmi? Foydalanuvchilar kira olmaydi.")) return;
+  CONFIG.siteBlocked = true;
+  saveConfig();
+  checkSiteBlock();
+  addLog('boshqaruvchi', 'Saytni blokladi');
+  showToast('🔒 Sayt bloklandi');
+}
+
+function unblockSite() {
+  CONFIG.siteBlocked = false;
+  saveConfig();
+  checkSiteBlock();
+  addLog('boshqaruvchi', 'Saytni ochdi');
+  showToast('🔓 Sayt ochildi');
+}
+
+function blockLogin() {
+  const user = document.getElementById('block-user').value.trim();
+  const pass = document.getElementById('block-pass').value;
+  const admin = CONFIG.admins.find(a => a.user.toLowerCase() === user.toLowerCase() && a.pass === pass);
+  const isMgr = user.toLowerCase() === CONFIG.managerUser.toLowerCase() && pass === CONFIG.managerPass;
+  if (admin) {
+    currentAdminUser = admin;
+    document.getElementById('site-block-overlay').classList.remove('active');
+    openAdminPanel(admin);
+  } else if (isMgr) {
+    currentManagerUser = true;
+    document.getElementById('site-block-overlay').classList.remove('active');
+    openManagerPanelDirect();
+  } else {
+    document.getElementById('block-error').style.display = 'block';
+  }
+}
+
+// =====================================================
+// PROMO BANNER
+// =====================================================
+function checkPromo() {
+  const banner = document.getElementById('promo-banner');
+  if (CONFIG.promo && CONFIG.promo.trim()) {
+    banner.textContent = '📣 ' + CONFIG.promo;
+    banner.style.display = 'block';
+  } else {
+    banner.style.display = 'none';
+  }
+}
+
+function savePromo() {
+  CONFIG.promo = document.getElementById('promo-text-input').value.trim();
+  saveConfig();
+  checkPromo();
+  showToast('✅ Reklama saqlandi');
+  addLog('boshqaruvchi', 'Reklama matni yangilandi: ' + CONFIG.promo);
+}
+
+function clearPromo() {
+  CONFIG.promo = '';
+  document.getElementById('promo-text-input').value = '';
+  saveConfig();
+  checkPromo();
+  showToast('Reklama o\'chirildi');
+}
+
+// =====================================================
+// PRODUCTS
+// =====================================================
+function renderProducts() {
+  const grid = document.getElementById('product-grid');
+  if (!grid) return;
+  const filtered = currentFilter === 'all' ? PRODUCTS : PRODUCTS.filter(p => p.category === currentFilter);
+  grid.innerHTML = filtered.map(p => `
+    <div class="product-card">
+      <div class="product-img">${p.emoji || '📦'}</div>
+      <div class="product-info">
+        <div style="font-size:0.75rem;color:var(--text-muted);">${p.category}</div>
+        <div class="product-name">${p.name}</div>
+        <div class="product-price">${Number(p.price).toLocaleString('uz-UZ')} so'm</div>
+      </div>
+    </div>
+  `).join('') || '<div style="color:var(--text-muted);padding:20px;text-align:center;">Mahsulot yo\'q</div>';
+}
+
+function renderFilters() {
+  const el = document.getElementById('filter-track');
+  if (!el) return;
+  el.innerHTML = `<button class="filter-btn ${currentFilter==='all'?'active':''}" onclick="setFilter('all')">Barcha</button>`
+    + (CONFIG.filters || []).map(f =>
+      `<button class="filter-btn ${currentFilter===f?'active':''}" onclick="setFilter('${f}')">${f}</button>`
+    ).join('');
+}
+
+function setFilter(cat) { currentFilter = cat; renderProducts(); renderFilters(); }
+
+function loadSelectCategories() {
+  const el = document.getElementById('add-category');
+  if (!el) return;
+  el.innerHTML = (CONFIG.filters || []).map(f => `<option value="${f}">${f}</option>`).join('');
+}
+
+// =====================================================
+// CONTACT
+// =====================================================
+function loadContactPage() {
+  const el = document.getElementById('contact-info');
+  if (!el) return;
+  el.innerHTML = `
+    <div style="font-size:0.9rem;line-height:1.9;">
+      <div style="margin-bottom:12px;"><strong style="color:var(--accent);">📞 Telefon:</strong><br>
+        <a href="tel:${CONFIG.phone}" style="color:var(--green);text-decoration:none;">${CONFIG.phone}</a></div>
+      <div style="margin-bottom:12px;"><strong style="color:var(--accent);">📱 Telegram:</strong><br>
+        <a href="${CONFIG.telegram}" target="_blank" style="color:var(--green);text-decoration:none;">Telegram profili</a></div>
+      <div style="margin-bottom:12px;"><strong style="color:var(--accent);">📷 Instagram:</strong><br>
+        <a href="${CONFIG.instagram}" target="_blank" style="color:var(--green);text-decoration:none;">Instagram sahifasi</a></div>
+      <div style="margin-top:16px;padding:12px;background:rgba(201,169,110,0.1);border-radius:var(--radius);">
+        <strong style="color:var(--accent);">ℹ️ Ma'lumot:</strong>
+        <div style="font-size:0.85rem;margin-top:8px;color:var(--text-secondary);">${CONFIG.about}</div>
+      </div>
+    </div>
+  `;
+}
+
+// =====================================================
+// PAGE NAVIGATION
+// =====================================================
+function showPage(page) {
+  ['home','contact','chat'].forEach(p => {
+    const el = document.getElementById('page-' + p);
+    if (el) el.style.display = p === page ? 'block' : 'none';
+  });
+}
+
+// =====================================================
+// MODAL
+// =====================================================
+function openModal(id) { document.getElementById(id).classList.add('active'); }
+function closeModal(id) { document.getElementById(id).classList.remove('active'); }
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.style.display = 'block';
+  setTimeout(() => t.style.display = 'none', 3000);
+}
+
+// =====================================================
+// USER CHAT
+// =====================================================
+function startChat() {
+  const name = document.getElementById('user-name').value.trim();
+  const phone = document.getElementById('user-phone').value.trim();
+  if (!name || !phone) { showToast('Ism va telefon kiriting'); return; }
+
+  const existingId = localStorage.getItem('samo_chat_user_id');
+  const userId = existingId || ('u_' + Date.now() + '_' + Math.random().toString(36).slice(2,6));
+  localStorage.setItem('samo_chat_user_id', userId);
+
+  currentChatUser = { id: userId, name, phone };
+
+  if (db) {
+    fbUpdate('chatUsers/' + userId, { id: userId, name, phone, lastSeen: Date.now() });
+  }
+
+  document.getElementById('chat-start').style.display = 'none';
+  document.getElementById('chat-box').style.display = 'block';
+  selectChatTab('direct');
+}
+
+function selectChatTab(tab) {
+  currentChatTab = tab;
+  ['direct','group','channel'].forEach(t => {
+    const btn = document.getElementById('tab-' + t);
+    if (btn) btn.classList.toggle('active', t === tab);
+  });
+  const inputArea = document.getElementById('chat-input-area');
+  if (tab === 'channel') {
+    inputArea.style.display = 'none';
+    loadChannelPosts('chat-messages');
+  } else {
+    inputArea.style.display = 'flex';
+    if (tab === 'direct') loadDirectMessages();
+    else if (tab === 'group') loadGroupMessages();
+  }
+}
+
+function loadDirectMessages() {
+  if (!db || !currentChatUser) return;
+  const msgs = document.getElementById('chat-messages');
+  fbListen('chats/direct/' + currentChatUser.id, data => {
+    if (!currentChatTab === 'direct') return;
+    if (!data) { msgs.innerHTML = '<div style="color:var(--text-muted);padding:10px;text-align:center;">Hali xabar yo\'q</div>'; return; }
+    const arr = Object.values(data).sort((a,b) => a.time - b.time);
+    msgs.innerHTML = arr.map(m => `
+      <div class="chat-msg ${m.from === currentChatUser.id ? 'from-me' : 'from-other'}">
+        <div class="msg-sender">${m.from === currentChatUser.id ? 'Siz' : (m.fromName || 'Admin')}</div>
+        ${m.text}
+        <div class="msg-time">${formatTime(m.time)}</div>
+      </div>
+    `).join('');
+    msgs.scrollTop = msgs.scrollHeight;
+  });
+}
+
+function loadGroupMessages() {
+  if (!db) return;
+  const msgs = document.getElementById('chat-messages');
+  fbListen('chats/group', data => {
+    if (!data) { msgs.innerHTML = '<div style="color:var(--text-muted);padding:10px;text-align:center;">Guruhda xabar yo\'q</div>'; return; }
+    const arr = Object.values(data).sort((a,b) => a.time - b.time);
+    msgs.innerHTML = arr.map(m => `
+      <div class="chat-msg ${m.from === (currentChatUser?.id) ? 'from-me' : 'from-other'}">
+        <div class="msg-sender">${m.fromName || 'Noma\'lum'}</div>
+        ${m.text}
+        <div class="msg-time">${formatTime(m.time)}</div>
+      </div>
+    `).join('');
+    msgs.scrollTop = msgs.scrollHeight;
+  });
+}
+
+function loadChannelPosts(targetId) {
+  if (!db) return;
+  const el = document.getElementById(targetId);
+  fbListen('chats/channel', data => {
+    if (!data) { el.innerHTML = '<div style="color:var(--text-muted);padding:10px;text-align:center;">Hali post yo\'q</div>'; return; }
+    const arr = Object.values(data).sort((a,b) => b.time - a.time);
+    el.innerHTML = arr.map(p => `
+      <div class="channel-post">
+        <div class="post-title">${p.title || ''}</div>
+        <div class="post-body">${p.body}</div>
+        <div class="post-meta">📢 ${p.fromName || 'Admin'} — ${formatTime(p.time)}</div>
+      </div>
+    `).join('');
+  });
+}
+
+function sendUserMsg() {
+  const text = document.getElementById('chat-msg').value.trim();
+  if (!text || !currentChatUser) return;
+
+  if (currentChatTab === 'direct') {
+    if (db) {
+      fbPush('chats/direct/' + currentChatUser.id, {
+        from: currentChatUser.id, fromName: currentChatUser.name,
+        text, time: Date.now()
+      });
+    }
+  } else if (currentChatTab === 'group') {
+    if (db) {
+      fbPush('chats/group', {
+        from: currentChatUser.id, fromName: currentChatUser.name,
+        text, time: Date.now()
+      });
+    }
+  }
+  document.getElementById('chat-msg').value = '';
+}
+
+// =====================================================
+// ADMIN LOGIN
+// =====================================================
+function openAdminLogin() {
+  document.getElementById('admin-user').value = '';
+  document.getElementById('admin-pass').value = '';
+  document.getElementById('admin-error').style.display = 'none';
+  openModal('admin-login-modal');
+}
+
+function checkAdminLogin() {
+  const user = document.getElementById('admin-user').value.trim().toLowerCase();
+  const pass = document.getElementById('admin-pass').value;
+  const found = CONFIG.admins.find(a => a.user.toLowerCase() === user && a.pass === pass);
+  if (found) {
+    currentAdminUser = found;
+    closeModal('admin-login-modal');
+    openAdminPanel(found);
+  } else {
+    document.getElementById('admin-error').style.display = 'block';
+  }
+}
+
+function openAdminPanel(admin) {
+  document.getElementById('admin-name-display').textContent = admin.name || admin.user;
+  openModal('admin-panel-modal');
+  adminSwitchTab('admin-products');
+  renderAdminProducts();
+  renderAdminsList();
+  loadAdminChatUsers();
+  loadChannelPosts('channel-posts-admin');
+  // Track admin login
+  if (db) {
+    fbPush('adminLogs', {
+      adminUser: admin.user, adminName: admin.name || admin.user,
+      action: 'Tizimga kirdi', time: Date.now()
+    });
+  }
+}
+
+// =====================================================
+// ADMIN PANEL TABS
+// =====================================================
+function adminSwitchTab(tab) {
+  ['admin-products','admin-add','admin-chat','admin-admins','admin-design'].forEach(t => {
+    const el = document.getElementById(t);
+    if (el) el.style.display = t === tab ? 'block' : 'none';
+  });
+  document.querySelectorAll('#admin-panel-modal .tab-btn').forEach((btn, i) => {
+    const tabs = ['admin-products','admin-add','admin-chat','admin-admins','admin-design'];
+    btn.classList.toggle('active', tabs[i] === tab);
+  });
+  if (tab === 'admin-chat') {
+    adminChatTab(currentAdminChatTab);
+    loadAdminChatUsers();
+    if (currentAdminChatTab === 'group') listenAdminGroupChat();
+    if (currentAdminChatTab === 'channel') loadChannelPosts('channel-posts-admin');
+  }
+}
+
+function adminChatTab(tab) {
+  currentAdminChatTab = tab;
+  ['direct','group','channel'].forEach(t => {
+    const el = document.getElementById('achat-' + t);
+    const btn = document.getElementById('achat-tab-' + t);
+    if (el) el.style.display = t === tab ? 'block' : 'none';
+    if (btn) btn.classList.toggle('active', t === tab);
+  });
+  if (tab === 'group') listenAdminGroupChat();
+  if (tab === 'channel') loadChannelPosts('channel-posts-admin');
+}
+
+// =====================================================
+// ADMIN PRODUCTS
+// =====================================================
+function renderAdminProducts() {
+  document.getElementById('products-list').innerHTML = PRODUCTS.map(p => `
+    <div style="padding:10px;background:rgba(255,255,255,0.04);margin-bottom:8px;border-radius:8px;display:flex;justify-content:space-between;align-items:center;">
+      <div><strong>${p.emoji || '📦'} ${p.name}</strong><br><small style="color:var(--text-muted);">${Number(p.price).toLocaleString('uz-UZ')} so'm — ${p.category}</small></div>
+      <button class="btn btn-danger" style="padding:4px 8px;" onclick="deleteProduct(${p.id})">❌</button>
+    </div>
+  `).join('') || '<div style="color:var(--text-muted);">Mahsulot yo\'q</div>';
+}
+
+function addProduct() {
+  const name = document.getElementById('add-name').value.trim();
+  const price = parseInt(document.getElementById('add-price').value);
+  const emoji = document.getElementById('add-emoji').value.trim() || '📦';
+  const desc = document.getElementById('add-desc').value.trim();
+  const category = document.getElementById('add-category').value;
+  if (!name || !price) { showToast("Barcha maydonni to'ldiring"); return; }
+
+  const product = { id: nextProductId++, name, price, desc, emoji, category, stock: true };
+  PRODUCTS.push(product);
+  saveProducts();
+  renderAdminProducts();
+  renderProducts();
+  document.getElementById('add-name').value = '';
+  document.getElementById('add-price').value = '';
+  document.getElementById('add-emoji').value = '';
+  document.getElementById('add-desc').value = '';
+  showToast("✅ Mahsulot qo'shildi");
+
+  addAdminLog(`Mahsulot qo'shdi: "${name}" — ${price.toLocaleString('uz-UZ')} so'm`);
+}
+
+function deleteProduct(id) {
+  const p = PRODUCTS.find(x => x.id === id);
+  if (!p || !confirm("O'chirishga ishonchli?")) return;
+  PRODUCTS = PRODUCTS.filter(x => x.id !== id);
+  saveProducts();
+  renderAdminProducts();
+  renderProducts();
+  addAdminLog(`Mahsulot o'chirdi: "${p.name}"`);
+  showToast('O\'chirildi');
+}
+
+// =====================================================
+// ADMIN LOG (activity)
+// =====================================================
+function addAdminLog(action) {
+  if (!db || !currentAdminUser) return;
+  fbPush('adminLogs', {
+    adminUser: currentAdminUser.user,
+    adminName: currentAdminUser.name || currentAdminUser.user,
+    action, time: Date.now()
+  });
+}
+
+function addLog(who, action) {
+  if (!db) return;
+  fbPush('adminLogs', { adminUser: who, adminName: who, action, time: Date.now() });
+}
+
+// =====================================================
+// ADMIN CHAT - Direct
+// =====================================================
+function loadAdminChatUsers() {
+  if (!db) return;
+  fbListen('chatUsers', data => {
+    const list = document.getElementById('admin-users-list');
+    if (!list) return;
+    if (!data) { list.innerHTML = '<small style="color:var(--text-muted);">Foydalanuvchi yo\'q</small>'; return; }
+    list.innerHTML = Object.values(data).map(u => `
+      <div class="chat-sidebar-item ${currentAdminChatTarget===u.id?'active':''}" onclick="adminSelectUser('${u.id}','${escHtml(u.name)}')">
+        <strong>${u.name}</strong><br><small>${u.phone}</small>
+      </div>
+    `).join('');
+    // Also for manager
+    const mList = document.getElementById('mgr-users-list-chat');
+    if (mList) {
+      mList.innerHTML = Object.values(data).map(u => `
+        <div class="chat-sidebar-item ${currentMgrChatTarget===u.id?'active':''}" onclick="mgrSelectUser('${u.id}','${escHtml(u.name)}')">
+          <strong>${u.name}</strong><br><small>${u.phone}</small>
+        </div>
+      `).join('');
+    }
+  });
+}
+
+function adminSelectUser(id, name) {
+  currentAdminChatTarget = id;
+  if (!db) return;
+  const msgs = document.getElementById('admin-messages');
+  fbListen('chats/direct/' + id, data => {
+    if (!data) { msgs.innerHTML = '<div style="color:var(--text-muted);padding:10px;">Xabar yo\'q</div>'; return; }
+    const arr = Object.values(data).sort((a,b) => a.time - b.time);
+    msgs.innerHTML = arr.map(m => `
+      <div class="chat-msg ${m.from === 'admin' ? 'from-me' : 'from-other'}">
+        <div class="msg-sender">${m.from === 'admin' ? (m.fromName||'Admin') : name}</div>
+        ${m.text}
+        <div class="msg-time">${formatTime(m.time)}</div>
+      </div>
+    `).join('');
+    msgs.scrollTop = msgs.scrollHeight;
+  });
+  // refresh sidebar active state
+  document.querySelectorAll('#admin-users-list .chat-sidebar-item').forEach(el => {
+    el.classList.toggle('active', el.onclick?.toString().includes(id));
+  });
+}
+
+function sendAdminMsg() {
+  const text = document.getElementById('admin-msg').value.trim();
+  if (!text || !currentAdminChatTarget || !db) return;
+  fbPush('chats/direct/' + currentAdminChatTarget, {
+    from: 'admin', fromName: currentAdminUser?.name || 'Admin',
+    text, time: Date.now()
+  });
+  document.getElementById('admin-msg').value = '';
+}
+
+// Admin group
+function listenAdminGroupChat() {
+  if (!db) return;
+  fbListen('chats/group', data => {
+    const msgs = document.getElementById('admin-group-messages');
+    if (!msgs) return;
+    if (!data) { msgs.innerHTML = '<div style="color:var(--text-muted);padding:10px;text-align:center;">Guruhda xabar yo\'q</div>'; return; }
+    const arr = Object.values(data).sort((a,b) => a.time - b.time);
+    msgs.innerHTML = arr.map(m => `
+      <div class="chat-msg from-other">
+        <div class="msg-sender">${m.fromName || 'Noma\'lum'}</div>
+        ${m.text}
+        <div class="msg-time">${formatTime(m.time)}</div>
+      </div>
+    `).join('');
+    msgs.scrollTop = msgs.scrollHeight;
+  });
+}
+
+function sendAdminGroup() {
+  const text = document.getElementById('admin-group-msg').value.trim();
+  if (!text || !db) return;
+  fbPush('chats/group', {
+    from: 'admin', fromName: currentAdminUser?.name || 'Admin',
+    text, time: Date.now()
+  });
+  document.getElementById('admin-group-msg').value = '';
+}
+
+function sendChannelPost() {
+  const title = document.getElementById('channel-title').value.trim();
+  const body = document.getElementById('channel-body').value.trim();
+  if (!body || !db) { showToast('Matn kiriting'); return; }
+  fbPush('chats/channel', {
+    title, body, from: 'admin',
+    fromName: currentAdminUser?.name || 'Admin',
+    time: Date.now()
+  });
+  document.getElementById('channel-title').value = '';
+  document.getElementById('channel-body').value = '';
+  showToast('✅ Post joylashtirildi');
+  addAdminLog('Kanalga post joyladi: ' + (title || body.slice(0,30)));
+}
+
+// =====================================================
+// ADMIN LIST RENDER
+// =====================================================
+function renderAdminsList() {
+  const el = document.getElementById('admins-list');
+  if (!el) return;
+  el.innerHTML = CONFIG.admins.map((a,i) => `
+    <div style="padding:10px;background:rgba(255,255,255,0.04);border-radius:8px;display:flex;justify-content:space-between;align-items:center;">
+      <div><strong>${a.name || a.user}</strong> <span style="color:var(--text-muted);font-size:0.75rem;">(@${a.user})</span></div>
+    </div>
+  `).join('');
+}
+
+// =====================================================
+// DESIGN
+// =====================================================
+function saveDesign() {
+  CONFIG.designAccent = document.getElementById('design-accent').value;
+  CONFIG.designBg = document.getElementById('design-bg').value;
+  saveConfig();
+  applyDesign();
+  showToast('✅ Dizayn saqlandi');
+  addAdminLog('Dizaynni yangiladi');
+}
+
+function applyDesign() {
+  const root = document.documentElement;
+  if (CONFIG.designAccent) root.style.setProperty('--accent', CONFIG.designAccent);
+}
+
+// =====================================================
+// MANAGER PANEL
+// =====================================================
+function openManagerPanel() {
+  document.getElementById('mgr-user').value = '';
+  document.getElementById('mgr-pass').value = '';
+  document.getElementById('mgr-error').style.display = 'none';
+  openModal('manager-login-modal');
+}
+
+function checkManagerLogin() {
+  const user = document.getElementById('mgr-user').value.trim().toLowerCase();
+  const pass = document.getElementById('mgr-pass').value;
+  if (user === CONFIG.managerUser.toLowerCase() && pass === CONFIG.managerPass) {
+    currentManagerUser = true;
+    closeModal('manager-login-modal');
+    openManagerPanelDirect();
+  } else {
+    document.getElementById('mgr-error').style.display = 'block';
+  }
+}
+
+function openManagerPanelDirect() {
+  openModal('manager-panel-modal');
+  mgrTab('mgr-overview');
+  updateStats();
+  loadMgrAdminsList();
+  loadMgrFilters();
+  loadMgrSiteForm();
+  loadActivityLogs();
+  loadMgrUsers();
+  loadAdminChatUsers();
+  loadChannelPosts('channel-posts-mgr');
+  if (CONFIG.promo) document.getElementById('promo-text-input').value = CONFIG.promo;
+}
+
+function mgrTab(tab) {
+  const tabs = ['mgr-overview','mgr-users','mgr-admins-mgr','mgr-logs','mgr-chat','mgr-filters','mgr-site','mgr-promo','mgr-block','mgr-backup'];
+  tabs.forEach(t => {
+    const el = document.getElementById(t);
+    if (el) el.style.display = t === tab ? 'block' : 'none';
+  });
+  document.querySelectorAll('#manager-panel-modal .tab-btn').forEach((btn, i) => {
+    btn.classList.toggle('active', tabs[i] === tab);
+  });
+  if (tab === 'mgr-chat') { mgrChatTab(currentMgrChatTab); listenMgrGroupChat(); }
+  if (tab === 'mgr-logs') loadActivityLogs();
+  if (tab === 'mgr-users') loadMgrUsers();
+}
+
+// =====================================================
+// MANAGER USERS
+// =====================================================
+function loadMgrUsers() {
+  if (!db) return;
+  fbListen('visitors', data => {
+    const tbody = document.getElementById('users-tbody');
+    if (!tbody) return;
+    if (!data) { tbody.innerHTML = '<tr><td colspan="5" style="color:var(--text-muted);padding:12px;">Foydalanuvchi yo\'q</td></tr>'; return; }
+    const users = Object.values(data).sort((a,b) => b.lastSeen - a.lastSeen);
+    document.getElementById('stat-users').textContent = users.length;
+    tbody.innerHTML = users.map(u => `
+      <tr onclick="showUserDetail(${JSON.stringify(u).replace(/"/g,"'")})">
+        <td>${u.name || 'Mehmon'}</td>
+        <td>${u.phone || '—'}</td>
+        <td>${u.device || '—'}</td>
+        <td>${u.visitCount || 1}</td>
+        <td>${formatTime(u.lastSeen)}</td>
+      </tr>
+    `).join('');
+  });
+}
+
+function showUserDetail(uStr) {
+  let u;
+  try { u = typeof uStr === 'string' ? JSON.parse(uStr.replace(/'/g,'"')) : uStr; } catch(e) { return; }
+  document.getElementById('ud-name').textContent = u.name || 'Mehmon — ' + u.device;
+  const visits = u.visits || [];
+  document.getElementById('ud-content').innerHTML = `
+    <div style="display:grid;gap:8px;margin-bottom:12px;">
+      <div style="padding:10px;background:rgba(255,255,255,0.04);border-radius:8px;font-size:0.82rem;">
+        <div><strong>Qurilma:</strong> ${u.device}</div>
+        <div><strong>Birinchi kirish:</strong> ${formatTime(u.firstSeen)}</div>
+        <div><strong>Oxirgi kirish:</strong> ${formatTime(u.lastSeen)}</div>
+        <div><strong>Jami kirish:</strong> ${u.visitCount} marta</div>
+      </div>
+    </div>
+    <h4 style="color:var(--accent);font-size:0.85rem;margin-bottom:8px;">Kirish tarixi (${visits.length} ta):</h4>
+    <div style="max-height:200px;overflow-y:auto;">
+      ${visits.slice().reverse().map((v,i) => `
+        <div class="log-item">
+          <div class="log-time">${formatTime(v.time)}</div>
+          <div>${v.device}</div>
+        </div>
+      `).join('')}
+    </div>
+  `;
+  openModal('user-detail-modal');
+}
+
+// =====================================================
+// MANAGER STATS
+// =====================================================
+function updateStats() {
+  document.getElementById('stat-products').textContent = PRODUCTS.length;
+  document.getElementById('stat-admins').textContent = CONFIG.admins.length;
+  checkSiteBlock();
+}
+
+// =====================================================
+// MANAGER ADMINS
+// =====================================================
+function loadMgrAdminsList() {
+  const el = document.getElementById('mgr-admins-list');
+  if (!el) return;
+  el.innerHTML = CONFIG.admins.map((a,i) => `
+    <div style="padding:10px;background:rgba(255,255,255,0.04);border-radius:8px;display:flex;justify-content:space-between;align-items:center;">
+      <div>
+        <strong>${a.name || a.user}</strong>
+        <span style="color:var(--text-muted);font-size:0.75rem;"> — @${a.user}</span>
+      </div>
+      ${i === 0 ? '<span style="color:var(--text-muted);font-size:0.75rem;">Asosiy</span>' :
+        `<button class="btn btn-danger" style="padding:4px 8px;font-size:0.75rem;" onclick="mgrDeleteAdmin(${i})">❌</button>`}
+    </div>
+  `).join('');
+}
+
+function mgrAddAdmin() {
+  const name = document.getElementById('mgr-new-admin-name').value.trim();
+  const user = document.getElementById('mgr-new-admin-user').value.trim();
+  const pass = document.getElementById('mgr-new-admin-pass').value;
+  if (!name || !user || !pass) { showToast('Barcha maydonni kiriting'); return; }
+  if (CONFIG.admins.some(a => a.user.toLowerCase() === user.toLowerCase())) { showToast('Bu login mavjud'); return; }
+
+  CONFIG.admins.push({ user, pass, name });
+  saveConfig();
+  loadMgrAdminsList();
+  renderAdminsList();
+  document.getElementById('mgr-new-admin-name').value = '';
+  document.getElementById('mgr-new-admin-user').value = '';
+  document.getElementById('mgr-new-admin-pass').value = '';
+  showToast("✅ Admin qo'shildi: " + name);
+  addLog('boshqaruvchi', `Yangi admin qo'shdi: ${name} (@${user})`);
+}
+
+function mgrDeleteAdmin(i) {
+  if (!confirm("Admin o'chiramiz?")) return;
+  const a = CONFIG.admins[i];
+  addLog('boshqaruvchi', `Admin o'chirdi: ${a.name || a.user} (@${a.user})`);
+  CONFIG.admins.splice(i, 1);
+  saveConfig();
+  loadMgrAdminsList();
+  renderAdminsList();
+  showToast("O'chirildi");
+}
+
+// =====================================================
+// ACTIVITY LOGS
+// =====================================================
+function loadActivityLogs() {
+  if (!db) return;
+  fbListen('adminLogs', data => {
+    const el = document.getElementById('activity-logs');
+    if (!el) return;
+    if (!data) { el.innerHTML = '<div style="color:var(--text-muted);">Log yo\'q</div>'; return; }
+    const arr = Object.values(data).sort((a,b) => b.time - a.time).slice(0, 100);
+    el.innerHTML = arr.map(l => `
+      <div class="log-item">
+        <div class="log-time">${formatTime(l.time)}</div>
+        <span class="log-admin">${l.adminName || l.adminUser}</span>
+        <span class="log-action"> — ${l.action}</span>
+      </div>
+    `).join('');
+  });
+}
+
+function clearLogs() {
+  if (!db || !confirm("Barcha loglarni o'chiramiz?")) return;
+  fbRemove('adminLogs');
+  showToast("Loglar tozalandi");
+}
+
+// =====================================================
+// MANAGER CHAT
+// =====================================================
+function mgrChatTab(tab) {
+  currentMgrChatTab = tab;
+  ['direct','group','channel'].forEach(t => {
+    const el = document.getElementById('mchat-' + t);
+    const btn = document.getElementById('mchat-tab-' + t);
+    if (el) el.style.display = t === tab ? 'block' : 'none';
+    if (btn) btn.classList.toggle('active', t === tab);
+  });
+  if (tab === 'group') listenMgrGroupChat();
+  if (tab === 'channel') loadChannelPosts('channel-posts-mgr');
+}
+
+function mgrSelectUser(id, name) {
+  currentMgrChatTarget = id;
+  if (!db) return;
+  const msgs = document.getElementById('mgr-messages');
+  fbListen('chats/direct/' + id, data => {
+    if (!data) { msgs.innerHTML = '<div style="color:var(--text-muted);padding:10px;">Xabar yo\'q</div>'; return; }
+    const arr = Object.values(data).sort((a,b) => a.time - b.time);
+    msgs.innerHTML = arr.map(m => `
+      <div class="chat-msg ${m.from === 'admin' || m.from === 'manager' ? 'from-me' : 'from-other'}">
+        <div class="msg-sender">${m.from === 'admin' || m.from === 'manager' ? (m.fromName||'Boshqaruvchi') : name}</div>
+        ${m.text}
+        <div class="msg-time">${formatTime(m.time)}</div>
+      </div>
+    `).join('');
+    msgs.scrollTop = msgs.scrollHeight;
+  });
+}
+
+function sendMgrMsg() {
+  const text = document.getElementById('mgr-msg').value.trim();
+  if (!text || !currentMgrChatTarget || !db) return;
+  fbPush('chats/direct/' + currentMgrChatTarget, {
+    from: 'manager', fromName: 'Boshqaruvchi',
+    text, time: Date.now()
+  });
+  document.getElementById('mgr-msg').value = '';
+}
+
+function listenMgrGroupChat() {
+  if (!db) return;
+  fbListen('chats/group', data => {
+    const msgs = document.getElementById('mgr-group-messages');
+    if (!msgs) return;
+    if (!data) { msgs.innerHTML = '<div style="color:var(--text-muted);padding:10px;">Guruhda xabar yo\'q</div>'; return; }
+    const arr = Object.values(data).sort((a,b) => a.time - b.time);
+    msgs.innerHTML = arr.map(m => `
+      <div class="chat-msg from-other">
+        <div class="msg-sender">${m.fromName||'Noma\'lum'}</div>
+        ${m.text}
+        <div class="msg-time">${formatTime(m.time)}</div>
+      </div>
+    `).join('');
+    msgs.scrollTop = msgs.scrollHeight;
+  });
+}
+
+function sendMgrGroup() {
+  const text = document.getElementById('mgr-group-msg').value.trim();
+  if (!text || !db) return;
+  fbPush('chats/group', {
+    from: 'manager', fromName: 'Boshqaruvchi',
+    text, time: Date.now()
+  });
+  document.getElementById('mgr-group-msg').value = '';
+}
+
+function sendMgrChannelPost() {
+  const title = document.getElementById('mgr-channel-title').value.trim();
+  const body = document.getElementById('mgr-channel-body').value.trim();
+  if (!body || !db) { showToast('Matn kiriting'); return; }
+  fbPush('chats/channel', {
+    title, body, from: 'manager',
+    fromName: 'Boshqaruvchi', time: Date.now()
+  });
+  document.getElementById('mgr-channel-title').value = '';
+  document.getElementById('mgr-channel-body').value = '';
+  showToast('✅ Post joylashtirildi');
+  addLog('boshqaruvchi', 'Kanalga post joyladi: ' + (title || body.slice(0,30)));
+}
+
+// =====================================================
+// MANAGER FILTERS
+// =====================================================
+function loadMgrFilters() {
+  const el = document.getElementById('mgr-filters-list');
+  if (!el) return;
+  el.innerHTML = (CONFIG.filters || []).map((f,i) => `
+    <div style="padding:10px;background:rgba(255,255,255,0.04);border-radius:8px;display:flex;justify-content:space-between;align-items:center;">
+      <span>${f}</span>
+      <button class="btn btn-danger" style="padding:4px 8px;font-size:0.75rem;" onclick="deleteMgrFilter(${i})">❌</button>
+    </div>
+  `).join('');
+}
+
+function addFilter() {
+  const name = document.getElementById('new-filter').value.trim();
+  if (!name || CONFIG.filters.includes(name)) { showToast("Mavjud yoki bo'sh"); return; }
+  CONFIG.filters.push(name);
+  saveConfig();
+  document.getElementById('new-filter').value = '';
+  loadMgrFilters();
+  renderFilters();
+  loadSelectCategories();
+  showToast("✅ Filter qo'shildi");
+  addLog('boshqaruvchi', `Filter qo'shdi: ${name}`);
+}
+
+function deleteMgrFilter(i) {
+  if (!confirm("O'chiramiz?")) return;
+  const f = CONFIG.filters[i];
+  CONFIG.filters.splice(i, 1);
+  saveConfig();
+  loadMgrFilters();
+  renderFilters();
+  loadSelectCategories();
+  addLog('boshqaruvchi', `Filter o'chirdi: ${f}`);
+}
+
+// =====================================================
+// MANAGER SITE
+// =====================================================
+function loadMgrSiteForm() {
+  const fields = {
+    'mgr-phone': CONFIG.phone,
+    'mgr-telegram': CONFIG.telegram,
+    'mgr-instagram': CONFIG.instagram,
+    'mgr-about': CONFIG.about
+  };
+  Object.entries(fields).forEach(([id, val]) => {
+    const el = document.getElementById(id);
+    if (el) el.value = val || '';
+  });
+}
+
+function saveMgrSite() {
+  CONFIG.phone = document.getElementById('mgr-phone').value;
+  CONFIG.telegram = document.getElementById('mgr-telegram').value;
+  CONFIG.instagram = document.getElementById('mgr-instagram').value;
+  CONFIG.about = document.getElementById('mgr-about').value;
+  saveConfig();
+  loadContactPage();
+  showToast('✅ Sayt ma\'lumotlari saqlandi');
+  addLog('boshqaruvchi', 'Sayt ma\'lumotlarini yangiladi');
+}
+
+// =====================================================
+// BACKUP
+// =====================================================
+function createBackup() {
+  const backup = { CONFIG, PRODUCTS, time: new Date().toISOString() };
+  const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = 'samo_backup_' + Date.now() + '.json'; a.click();
+  showToast('💾 Backup yaratildi');
+}
+
+// =====================================================
+// UTILS
+// =====================================================
+function formatTime(ts) {
+  if (!ts) return '—';
+  const d = new Date(ts);
+  return d.toLocaleString('uz-UZ', { day:'2-digit', month:'2-digit', year:'numeric', hour:'2-digit', minute:'2-digit' });
+}
+
+function escHtml(str) {
+  return (str || '').replace(/'/g, "\\'").replace(/"/g, '&quot;');
+}
+
+// Init on DOM ready
+document.addEventListener('DOMContentLoaded', () => {
+  showPage('home');
+  // If Firebase takes time, show products from default
+  renderProducts();
+  renderFilters();
+  loadContactPage();
+});
+</script>
+</body>
+</html>
